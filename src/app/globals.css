@@ -1212,6 +1212,27 @@ em {
   font-weight: 500;
 }
 
+.flavour-tbc {
+  padding: 12px 16px;
+  background: var(--cream, #faf8f5);
+  border: 1.5px dashed var(--rule);
+  border-radius: 8px;
+}
+.flavour-tbc-option {
+  border-bottom: none !important;
+  padding: 4px 0 !important;
+  font-style: italic;
+}
+.flavour-tbc-count {
+  margin-left: auto;
+  font-family: var(--font-jetbrains), "JetBrains Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--muted, #888);
+  font-weight: 500;
+  font-style: normal;
+}
+
 /* ---- ADD-ONS ---- */
 .addons-list {
   display: grid; gap: 0;

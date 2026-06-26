@@ -1,5 +1,4 @@
-// Test email: seanalex0512@gmail.com — change to Hello.wonkie@gmail.com for production.
-// First submission triggers a confirmation email — click the link to activate.
+
 export const FORM_EMAIL = "wonkie.hello@gmail.com";
 
 export function submitForm(email, data) {

@@ -6,6 +6,8 @@ import { ArrowRight, ArrowLeft, CheckIcon16 as CheckIcon } from "@/components/Ic
 import TimePicker from "@/components/TimePicker";
 import { FORM_EMAIL, submitForm } from "@/lib/formsubmit";
 
+const TBC_FLAVOUR = "To be confirmed after sampling";
+
 const FLAVOURS_NON_ALCOHOLIC = [
   "French Vanilla",
   "Dark Chocolate Honeycomb",
@@ -199,11 +201,30 @@ function PackageCard({ pkg, selected, onSelect }) {
 }
 
 function FlavourPicker({ selected, maxSlots, onChange }) {
+  const tbcCount = selected.filter((f) => f === TBC_FLAVOUR).length;
+  const hasTbc = tbcCount > 0;
+
   const toggle = (name) => {
+    if (name === TBC_FLAVOUR) {
+      if (hasTbc) {
+        onChange(selected.filter((f) => f !== TBC_FLAVOUR));
+      } else {
+        const remaining = maxSlots - selected.length;
+        if (remaining > 0) {
+          onChange([...selected, ...Array(remaining).fill(TBC_FLAVOUR)]);
+        }
+      }
+      return;
+    }
     if (selected.includes(name)) {
       onChange(selected.filter((f) => f !== name));
     } else if (selected.length < maxSlots) {
       onChange([...selected, name]);
+    } else if (hasTbc) {
+      const tbcIndex = selected.indexOf(TBC_FLAVOUR);
+      const updated = [...selected];
+      updated.splice(tbcIndex, 1, name);
+      onChange(updated);
     }
   };
   const atLimit = selected.length >= maxSlots;
@@ -221,13 +242,25 @@ function FlavourPicker({ selected, maxSlots, onChange }) {
           </span>
         )}
       </div>
+
+      <div className="flavour-tbc">
+        <div
+          className={`flavour-option flavour-tbc-option${hasTbc ? " flavour-selected" : ""}`}
+          onClick={() => toggle(TBC_FLAVOUR)}
+        >
+          <span className="flavour-check">{hasTbc && <CheckIcon />}</span>
+          <span>{TBC_FLAVOUR}</span>
+          {hasTbc && <span className="flavour-tbc-count">({tbcCount} {tbcCount === 1 ? "slot" : "slots"})</span>}
+        </div>
+      </div>
+
       <div className="flavour-columns">
         <div className="flavour-col">
           <span className="flavour-col-label">Non-Alcoholic</span>
           <ul className="flavour-list flavour-list-select">
             {FLAVOURS_NON_ALCOHOLIC.map((f) => {
               const checked = selected.includes(f);
-              const disabled = !checked && atLimit;
+              const disabled = !checked && atLimit && !hasTbc;
               return (
                 <li key={f} className={`flavour-option${checked ? " flavour-selected" : ""}${disabled ? " flavour-disabled" : ""}`}
                     onClick={() => !disabled && toggle(f)}>
@@ -243,7 +276,7 @@ function FlavourPicker({ selected, maxSlots, onChange }) {
           <ul className="flavour-list flavour-list-select">
             {FLAVOURS_ALCOHOLIC.map((f) => {
               const checked = selected.includes(f);
-              const disabled = !checked && atLimit;
+              const disabled = !checked && atLimit && !hasTbc;
               return (
                 <li key={f} className={`flavour-option${checked ? " flavour-selected" : ""}${disabled ? " flavour-disabled" : ""}`}
                     onClick={() => !disabled && toggle(f)}>
@@ -457,12 +490,31 @@ function StepSummary({ eventData, selectedPkg, selectedFlavours, extraTubs, extr
               <span>Estimated total</span>
               <span>RM {total.toLocaleString()}</span>
             </div>
+            <div className="summary-row summary-row-full" style={{ marginTop: "16px", borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: "16px" }}>
+              <span style={{ fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.05em", opacity: 0.7 }}>Additional charges (if applicable)</span>
+            </div>
+            <div className="summary-row">
+              <span>Extra Labour/Hour</span>
+              <span>RM 20</span>
+            </div>
+            <div className="summary-row">
+              <span>Transport (Mainland)</span>
+              <span>RM 200</span>
+            </div>
+            <div className="summary-row">
+              <span>Transport Outstation (depend on State)</span>
+              <span>To Be Advised</span>
+            </div>
+            <div className="summary-row">
+              <span>Homemade Burnt Butter Cone/pc</span>
+              <span>RM 1.50</span>
+            </div>
           </div>
         </div>
       </div>
 
       <div className="contact-section">
-        <h3 className="contact-h">Almost there — how do we reach you?</h3>
+        <h3 className="contact-h">Book a sampling session with us now</h3>
         <div className="form-grid form-grid-half">
           <label className="field">
             <span>name</span>
