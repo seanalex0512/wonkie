@@ -360,7 +360,7 @@ export default function CartBuilderPage() {
                 <span className="cb-total-n">RM{fmt(total)}</span>
               </div>
               <div className="cb-deposit">RM{fmt(deposit)} deposit (50%) locks your date</div>
-              <a href={waHref} target="_blank" rel="noopener noreferrer" className="cb-wa">Book my cart on WhatsApp</a>
+              <a href={waHref} target="_blank" rel="noopener noreferrer" className="cb-wa" onClick={() => { if (typeof window !== "undefined" && window.gtag) window.gtag("event", "whatsapp_click", { source: "cart_builder", package: pkgId, value: total, currency: "MYR" }); }}>Book my cart on WhatsApp</a>
             </div>
           </div>
         </div>
