@@ -364,7 +364,6 @@ export default function CartBuilderPage() {
               </div>
               <div className="cb-deposit">RM{fmt(deposit)} deposit (50%) locks your date</div>
               <a href={waHref} target="_blank" rel="noopener noreferrer" className="cb-wa">Book my cart on WhatsApp</a>
-              <div className="cb-wa-note">Sends your full setup to Genevia — no forms, no back-and-forth.</div>
             </div>
           </div>
         </div>
