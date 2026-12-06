@@ -21,7 +21,7 @@
 
 /* ---- header ---- */
 .cb-head { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
-.cb-logo img { height: 64px; width: auto; border-radius: 8px; display: block; }
+.cb-logo img { height: clamp(96px, 14vw, 140px); width: auto; border-radius: 8px; display: block; }
 .cb-title {
   margin: 0; font-family: var(--font-bricolage), "Bricolage Grotesque", sans-serif;
   font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; font-size: clamp(30px, 5vw, 52px);

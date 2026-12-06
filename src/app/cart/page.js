@@ -239,7 +239,7 @@ export default function CartBuilderPage() {
       <div className="cb-wrap">
         <header className="cb-head">
           <Link href="/" className="cb-logo" aria-label="Back to Wonkie">
-            <Image src="/images/WONKIE_LOGO_1.png" alt="wonkie" width={96} height={96} priority />
+            <Image src="/images/WONKIE_LOGO_1.png" alt="wonkie" width={140} height={140} priority />
           </Link>
           <h1 className="cb-title">Build your ice cream cart</h1>
           <p className="cb-sub">Pick a package, tap your flavours, dress up the cart. Watch it come to life.</p>
