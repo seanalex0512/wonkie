@@ -1,412 +1,373 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import CartIllustration from "@/components/CartIllustration";
 import {
-  ALCOHOLIC_SURCHARGE,
-  EXTRA_HOUR_PRICE,
-  EXTRA_TUB_PRICE,
+  CONE_STEP,
   FLAVOURS,
-  FLAVOUR_BY_NAME,
-  MAX_EXTRA_HOURS,
+  FLAVOUR_BY_ID,
+  MAX_CONES,
   MAX_EXTRA_TUBS,
-  NAME_BOARD_PRICE,
   PACKAGES,
-  STORY_CARDS_PRICE,
-  TBC_FLAVOUR,
-  UMBRELLA_PRICE,
   WHATSAPP_NUMBER,
-  computeTotals,
-  recommendPackage,
+  computeCart,
+  fmt,
+  scooperText,
 } from "@/lib/cartData";
 import "./cart.css";
 
-const TBC_COLOUR = "#f4b6d2";
+const STAGE_W = 460;
+const STAGE_H = 470;
 
-function toTub(name) {
-  if (!name) return null;
-  if (name === TBC_FLAVOUR) return { name, colour: TBC_COLOUR, tbc: true, alcoholic: false };
-  const f = FLAVOUR_BY_NAME[name];
-  return { name, colour: f.colour, alcoholic: f.alcoholic };
-}
-
-function formatShort(iso) {
-  if (!iso) return "";
-  const [y, m, d] = iso.split("-");
-  return `${d}.${m}.${y.slice(2)}`;
-}
-
-function formatLong(iso) {
-  if (!iso) return "—";
-  return new Date(iso + "T00:00:00").toLocaleDateString("en-MY", {
-    weekday: "long", year: "numeric", month: "long", day: "numeric",
-  });
-}
-
-function svgToPngBlob(svgEl) {
-  return new Promise((resolve, reject) => {
-    const xml = new XMLSerializer().serializeToString(svgEl);
-    const url = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }));
-    const img = new window.Image();
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = 1000;
-      canvas.height = 1100;
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#fffaf3";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob failed"))), "image/png");
+// Scale the fixed-size 460x470 cart to fit its container (and, on phones,
+// a short pinned strip) so every absolute position in the artwork stays true.
+function useCartScale(wrapRef) {
+  const [k, setK] = useState(1);
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const calc = () => {
+      const w = el.clientWidth;
+      const pinned = window.innerWidth < 900;
+      const byW = w / STAGE_W;
+      const byH = pinned ? (window.innerHeight * 0.36) / STAGE_H : Infinity;
+      setK(Math.max(0.3, Math.min(1, byW, byH)));
     };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("image load failed"));
-    };
-    img.src = url;
-  });
+    calc();
+    const ro = new ResizeObserver(calc);
+    ro.observe(el);
+    window.addEventListener("resize", calc);
+    return () => { ro.disconnect(); window.removeEventListener("resize", calc); };
+  }, [wrapRef]);
+  return k;
 }
 
-function Section({ n, title, children, hint }) {
+function Umbrella() {
   return (
-    <section className="cb-section">
-      <div className="cb-section-head">
-        <span className="cb-num">{n}</span>
-        <h2 className="cb-h">{title}</h2>
-      </div>
-      {hint && <p className="cb-hint">{hint}</p>}
-      {children}
-    </section>
-  );
-}
-
-function Toggle({ on, onChange, name, desc, price }) {
-  return (
-    <button type="button" className={`cb-toggle${on ? " on" : ""}`} onClick={() => onChange(!on)} aria-pressed={on}>
-      <span className="cb-toggle-box" aria-hidden="true">{on ? "✓" : ""}</span>
-      <span className="cb-toggle-text">
-        <span className="cb-toggle-name">{name}</span>
-        <span className="cb-toggle-desc">{desc}</span>
-      </span>
-      <span className="cb-toggle-price">{price}</span>
-    </button>
-  );
-}
-
-function Stepper({ value, onChange, min = 0, max, label }) {
-  return (
-    <div className="cb-stepper" role="group" aria-label={label}>
-      <button type="button" onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={`less ${label}`}>−</button>
-      <span>{value}</span>
-      <button type="button" onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label={`more ${label}`}>+</button>
+    <div className="umb cb-umb">
+      <svg viewBox="0 0 380 250" width="380" height="250" aria-hidden="true">
+        <g filter="url(#wcEdge)">
+          <rect x="187" y="96" width="6" height="156" rx="3" fill="#A7836B" opacity="0.85" />
+          <path d="M190 16 L20 112 L77 112 Z" fill="#ff7bb6" opacity="0.78" />
+          <path d="M190 16 L77 112 L133 112 Z" fill="#FFF7EC" opacity="0.95" />
+          <path d="M190 16 L133 112 L190 112 Z" fill="#ff7bb6" opacity="0.72" />
+          <path d="M190 16 L190 112 L247 112 Z" fill="#FFF7EC" opacity="0.95" />
+          <path d="M190 16 L247 112 L303 112 Z" fill="#ff7bb6" opacity="0.8" />
+          <path d="M190 16 L303 112 L360 112 Z" fill="#FFF7EC" opacity="0.95" />
+          <path d="M20 112 Q48 136 77 112 Z" fill="#ff7bb6" opacity="0.85" />
+          <path d="M77 112 Q105 136 133 112 Z" fill="#FCE9DF" />
+          <path d="M133 112 Q161 136 190 112 Z" fill="#ff7bb6" opacity="0.8" />
+          <path d="M190 112 Q218 136 247 112 Z" fill="#FCE9DF" />
+          <path d="M247 112 Q275 136 303 112 Z" fill="#ff7bb6" opacity="0.85" />
+          <path d="M303 112 Q331 136 360 112 Z" fill="#FCE9DF" />
+          <path d="M190 16 L40 104" stroke="#ff5fa6" strokeWidth="7" opacity="0.25" strokeLinecap="round" />
+          <path d="M190 16 L250 108" stroke="#ff5fa6" strokeWidth="9" opacity="0.18" strokeLinecap="round" />
+          <path d="M190 16 L20 112 Q48 136 77 112 Q105 136 133 112 Q161 136 190 112 Q218 136 247 112 Q275 136 303 112 Q331 136 360 112 Z" fill="none" stroke="#8C6656" strokeWidth="1.6" strokeLinejoin="round" opacity="0.7" />
+          <circle cx="190" cy="14" r="6" fill="#C9717F" opacity="0.85" />
+        </g>
+      </svg>
     </div>
   );
 }
 
+function CartStage({ cart, umbrella, board, names, date, cones }) {
+  const { pk, cap, chosen } = cart;
+  const tw = Math.max(34, Math.min(64, Math.floor(380 / cap) - 6));
+  const tubs = Array.from({ length: cap }, (_, i) => {
+    const f = FLAVOUR_BY_ID[chosen[i]];
+    return { f, w: tw };
+  });
+
+  return (
+    <div className="cb-cart">
+      {/* background washes */}
+      <div className="wcs cb-wash" style={{ left: 20, top: 150, width: 300, height: 240, background: "rgba(255,123,182,.32)" }} />
+      <div className="wcs cb-wash" style={{ right: 0, top: 230, width: 240, height: 200, background: "rgba(226,247,94,.34)" }} />
+      <div className="wcs cb-wash" style={{ left: 60, top: 420, width: 340, height: 46, background: "rgba(140,110,95,.22)" }} />
+
+      {umbrella && <Umbrella />}
+
+      {/* tubs */}
+      <div className="cb-tubs">
+        {tubs.map((t, i) => (
+          <div key={i} className="cb-tub" style={{ width: t.w }}>
+            {t.f ? (
+              <div
+                className="scoop wc cb-scoop"
+                style={{ background: `radial-gradient(circle at 35% 30%, rgba(255,255,255,.55) 0 18%, ${t.f.color} 55%), ${t.f.color}` }}
+              />
+            ) : (
+              <div className="cb-scoop-empty" />
+            )}
+            <div className="wc cb-tubbody" />
+            {t.f && t.f.boozy && <div className="cb-boozy">✦</div>}
+          </div>
+        ))}
+      </div>
+
+      {/* counter top */}
+      <div className="wc cb-counter" />
+
+      {/* cart body */}
+      <div className="wc cb-body" />
+      <div className="wc cb-logo-pill" />
+      <div className="cb-logo-text">wonkie</div>
+
+      {/* custom board */}
+      {board && (
+        <div className="board cb-board">
+          <div className="cb-rope" style={{ left: 54 }} />
+          <div className="cb-rope" style={{ right: 54 }} />
+          <div className="wc cb-board-face" />
+          <div className="cb-board-text">
+            <div className="cb-board-names">{names || "Your names here"}</div>
+            <div className="cb-board-date">{date}</div>
+          </div>
+        </div>
+      )}
+
+      {/* wheels */}
+      <div className="wc cb-wheel" style={{ left: 82 }} />
+      <div className="wc cb-wheel" style={{ right: 82 }} />
+
+      {/* story cards (Grand) */}
+      {pk.id === "grand" && (
+        <div className="fadein cb-cards">
+          <div className="wc" style={{ position: "absolute", left: 4, top: 6, width: 46, height: 62, background: "#FFF7EC", border: "1.5px solid rgba(140,102,86,.7)", borderRadius: 6, transform: "rotate(-14deg)" }} />
+          <div className="wc" style={{ position: "absolute", left: 14, top: 2, width: 46, height: 62, background: "rgba(250,226,140,.9)", border: "1.5px solid rgba(140,102,86,.7)", borderRadius: 6, transform: "rotate(-4deg)" }} />
+          <div className="cb-script" style={{ position: "absolute", left: 18, top: 10, width: 40, fontSize: 12, lineHeight: 1, transform: "rotate(-4deg)" }}>flavour story</div>
+        </div>
+      )}
+
+      {/* cone holder */}
+      {cones > 0 && (
+        <div className="fadein cb-cones">
+          <div style={{ position: "absolute", left: 8, top: 0, display: "flex", gap: 4 }}>
+            <div className="wc cb-cone" style={{ background: "linear-gradient(180deg, #E2B373, #C68A4C)" }} />
+            <div className="wc cb-cone" style={{ marginTop: -6, background: "linear-gradient(180deg, #E8BC7C, #C68A4C)" }} />
+            <div className="wc cb-cone" style={{ background: "linear-gradient(180deg, #E2B373, #BF8246)" }} />
+          </div>
+          <div className="wc" style={{ position: "absolute", left: 2, top: 30, width: 70, height: 26, borderRadius: 6, background: "rgba(226,247,94,.75)", border: "1.5px solid rgba(140,102,86,.7)" }} />
+          <div className="cb-script" style={{ position: "absolute", left: 0, top: 64, width: 76, textAlign: "center", fontWeight: 700, fontSize: 15 }}>{cones} cones</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Toggle({ on, onClick, label }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={on} className={`cb-pill-btn${on ? " on" : ""}`}>
+      {on ? "Added" : "Add"}
+    </button>
+  );
+}
+
 export default function CartBuilderPage() {
-  const svgRef = useRef(null);
+  const [pkgId, setPkgId] = useState("popular");
+  const [picks, setPicks] = useState(["matcha", "choc", "rum", "vanilla"]);
+  const [extra, setExtra] = useState(0);
+  const [umbrella, setUmbrella] = useState(true);
+  const [board, setBoard] = useState(true);
+  const [cones, setCones] = useState(0);
+  const [names, setNames] = useState("Kean & Mei");
+  const [date, setDate] = useState("20.12.26");
 
-  const [nameA, setNameA] = useState("");
-  const [nameB, setNameB] = useState("");
-  const [date, setDate] = useState("");
-  const [guests, setGuests] = useState("");
-  const [venue, setVenue] = useState("");
+  const wrapRef = useRef(null);
+  const k = useCartScale(wrapRef);
 
-  const [pkgId, setPkgId] = useState(null);
-  const [extraTubs, setExtraTubs] = useState(0);
-  const [slotsRaw, setSlotsRaw] = useState([]);
+  const cart = computeCart({ pkgId, picks, extra, umbrella, board, cones });
+  const { pk, cap, chosen, lines, total, deposit } = cart;
 
-  const [umbrella, setUmbrella] = useState(false);
-  const [nameBoard, setNameBoard] = useState(false);
-  const [storyCards, setStoryCards] = useState(false);
-  const [extraHours, setExtraHours] = useState(0);
-  const [imageMsg, setImageMsg] = useState("");
-
-  const pkg = PACKAGES.find((p) => p.id === pkgId) || null;
-  const total = pkg ? pkg.tubs + extraTubs : 0;
-  const slots = useMemo(() => Array.from({ length: total }, (_, i) => slotsRaw[i] ?? null), [slotsRaw, total]);
-
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const minDate = tomorrow.toISOString().split("T")[0];
-
-  const names = nameA && nameB ? `${nameA.trim()} & ${nameB.trim()}` : (nameA || nameB).trim();
-  const recommended = recommendPackage(guests);
-  const hasStoryCards = storyCards || !!pkg?.storyCardsIncluded;
-
-  const emptyCount = slots.filter((s) => s === null).length;
-  const totals = computeTotals({ pkg, extraTubs, slots, umbrella, nameBoard, storyCards, extraHours });
-
-  const missing = [];
-  if (!names) missing.push("your names");
-  if (!date || date < minDate) missing.push("a future date");
-  if (!pkg) missing.push("a package");
-  else if (emptyCount > 0) missing.push(`${emptyCount} more flavour${emptyCount === 1 ? "" : "s"}`);
-  const ready = missing.length === 0;
-
-  const illustrationTubs = pkg ? slots.map(toTub) : [null, null, null];
-
-  const setSlot = (i, v) => {
-    const next = [...slots];
-    next[i] = v;
-    setSlotsRaw(next);
-  };
-
-  const pickFlavour = (name) => {
-    if (slots.includes(name)) {
-      setSlot(slots.indexOf(name), null);
-      return;
+  const pickFlavour = (id) => {
+    let p = picks.slice(0, cap);
+    if (p.includes(id)) p = p.filter((x) => x !== id);
+    else {
+      if (p.length >= cap) p.shift();
+      p.push(id);
     }
-    const i = slots.indexOf(null);
-    if (i === -1) return;
-    setSlot(i, name);
+    setPicks(p);
   };
 
-  const fillTbc = () => {
-    if (emptyCount === 0) {
-      setSlotsRaw(slots.map((s) => (s === TBC_FLAVOUR ? null : s)));
-    } else {
-      setSlotsRaw(slots.map((s) => s ?? TBC_FLAVOUR));
-    }
-  };
+  const changeCones = (n) => setCones(Math.max(0, Math.min(MAX_CONES, Number.isFinite(n) ? n : 0)));
 
-  const choosePackage = (id) => {
-    setPkgId(id);
-    const p = PACKAGES.find((x) => x.id === id);
-    if (!p) return;
-    if (id === "grand") setStoryCards(false);
-  };
+  const waText = [
+    "Hi Wonkie! I built our ice cream cart on your website and I'd love to book it.",
+    "",
+    `Package: ${pk.name} (${pk.tubs} tubs, ${pk.hrs} hrs, ${pk.pax})`,
+    `Tubs (${cap}): ${chosen.map((id) => FLAVOUR_BY_ID[id].name).join(", ") || "—"}`,
+    extra ? `Extra 5L tubs: ${extra}` : null,
+    `Umbrella: ${umbrella ? "yes" : "no"}`,
+    board ? `Custom board: ${names || "—"} · ${date || "—"}` : "Custom board: no",
+    cones ? `Cones: ${cones}` : null,
+    "",
+    `Total: RM${fmt(total)} (deposit RM${fmt(deposit)})`,
+  ].filter((l) => l !== null).join("\n");
+  const waHref = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`;
 
-  const buildMessage = () => {
-    const addons = [];
-    if (umbrella) addons.push("Cart umbrella");
-    if (nameBoard) addons.push("Custom name board");
-    if (hasStoryCards) addons.push(pkg?.storyCardsIncluded ? "Flavour story cards (included)" : "Flavour story cards");
-    if (extraHours > 0) addons.push(`Extra service hour x${extraHours}`);
-    const lines = [
-      "Hi Wonkie! I built our ice cream cart on your website and I'd love to book it.",
-      "",
-      `Couple / host: ${names}`,
-      `Date: ${formatLong(date)}`,
-      `Guests: ${guests || "—"}`,
-      `Venue: ${venue || "—"}`,
-      "",
-      `Package: ${pkg.name} (${pkg.tubs} tubs)${extraTubs ? ` + ${extraTubs} extra tub${extraTubs > 1 ? "s" : ""}` : ""}`,
-      `Flavours: ${slots.join(", ")}`,
-      `Add-ons: ${addons.length ? addons.join(", ") : "None"}`,
-      "",
-      `Estimated total: RM ${totals.total.toLocaleString()}`,
-    ];
-    return lines.join("\n");
-  };
-
-  const bookOnWhatsApp = () => {
-    if (!ready) return;
-    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildMessage())}`;
-    window.open(url, "_blank", "noopener,noreferrer");
-  };
-
-  const saveImage = async () => {
-    if (!svgRef.current) return;
-    setImageMsg("");
-    try {
-      const blob = await svgToPngBlob(svgRef.current);
-      const file = new File([blob], "my-wonkie-cart.png", { type: "image/png" });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], text: names ? `${names} — our Wonkie ice cream cart` : "Our Wonkie ice cream cart" });
-        return;
-      }
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "my-wonkie-cart.png";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      setImageMsg("Saved! Attach it to your WhatsApp chat with us.");
-    } catch (e) {
-      if (e && e.name === "AbortError") return;
-      setImageMsg("Couldn't save the picture on this browser — a screenshot works too.");
-    }
+  const chip = (f) => {
+    const on = chosen.includes(f.id);
+    return (
+      <button type="button" key={f.id} onClick={() => pickFlavour(f.id)} className={`cb-chip${on ? " on" : ""}`} aria-pressed={on}>
+        <span className="cb-swatch" style={{ background: f.color }} />
+        {f.name}
+      </button>
+    );
   };
 
   return (
     <main className="cb">
-      <header className="cb-top">
-        <Link href="/" className="cb-logo" aria-label="Back to Wonkie">
-          <Image src="/images/WONKIE_LOGO_1.png" alt="wonkie" width={96} height={96} priority />
-        </Link>
-        <div>
-          <span className="kicker">— weddings & events</span>
-          <h1 className="cb-title">Build your <em>ice cream cart.</em></h1>
-        </div>
-      </header>
+      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+        <defs>
+          <filter id="wcEdge" x="-15%" y="-15%" width="130%" height="130%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="4" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G" result="d" />
+            <feGaussianBlur in="d" stdDeviation="0.5" />
+          </filter>
+          <filter id="wcSoft" x="-30%" y="-30%" width="160%" height="160%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="9" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="26" xChannelSelector="R" yChannelSelector="G" result="d" />
+            <feGaussianBlur in="d" stdDeviation="6" />
+          </filter>
+          <filter id="paperGrain">
+            <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="2" />
+            <feColorMatrix type="matrix" values="0 0 0 0 0.45  0 0 0 0 0.33  0 0 0 0 0.25  0 0 0 0.09 0" />
+          </filter>
+        </defs>
+      </svg>
 
-      <div className="cb-layout">
-        <div className="cb-form">
-          <Section n="01" title="Your day" hint="Pop your names and date in first — watch them land on the cart.">
-            <div className="cb-grid">
-              <label className="field">
-                <span>name one</span>
-                <input value={nameA} maxLength={18} placeholder="e.g. Kean" onChange={(e) => setNameA(e.target.value)} />
-              </label>
-              <label className="field">
-                <span>name two</span>
-                <input value={nameB} maxLength={18} placeholder="e.g. Mei" onChange={(e) => setNameB(e.target.value)} />
-              </label>
-              <label className="field">
-                <span>date</span>
-                <input type="date" min={minDate} value={date} onChange={(e) => setDate(e.target.value)} />
-                {date && date < minDate && <span className="field-error">Please choose a future date</span>}
-              </label>
-              <label className="field">
-                <span>estimated guests</span>
-                <input type="number" min="1" placeholder="e.g. 180" value={guests} onChange={(e) => setGuests(e.target.value)} />
-              </label>
-              <label className="field cb-wide">
-                <span>venue (optional)</span>
-                <input value={venue} placeholder="venue name or area" onChange={(e) => setVenue(e.target.value)} />
-              </label>
-            </div>
-          </Section>
+      <div className="cb-wrap">
+        <header className="cb-head">
+          <Link href="/" className="cb-logo" aria-label="Back to Wonkie">
+            <Image src="/images/WONKIE_LOGO_1.png" alt="wonkie" width={96} height={96} priority />
+          </Link>
+          <h1 className="cb-title">Build your ice cream cart</h1>
+          <p className="cb-sub">Pick a package, tap your flavours, dress up the cart. Watch it come to life.</p>
+        </header>
 
-          <Section n="02" title="Pick a package">
-            <div className="cb-pkgs">
-              {PACKAGES.map((p) => (
-                <button
-                  type="button"
-                  key={p.id}
-                  className={`cb-pkg${pkgId === p.id ? " on" : ""}`}
-                  onClick={() => choosePackage(p.id)}
-                  aria-pressed={pkgId === p.id}
-                >
-                  {recommended === p.id && <span className="cb-badge">suits your guest count</span>}
-                  {recommended !== p.id && p.popular && <span className="cb-badge alt">most popular</span>}
-                  <span className="cb-pkg-name">{p.name}</span>
-                  <span className="cb-pkg-meta">{p.guests} guests · {p.tubs} tubs · {p.hours}h service</span>
-                  <span className="cb-pkg-price">RM {p.price.toLocaleString()}</span>
-                </button>
-              ))}
-            </div>
-          </Section>
-
-          <Section
-            n="03"
-            title="Fill your tubs"
-            hint={pkg ? "Tap a flavour to drop it into the next empty tub. Tap a tub to take it out." : "Choose a package first and your tubs will appear."}
-          >
-            {pkg && (
-              <>
-                <div className="cb-slots" aria-label="Your tubs">
-                  {slots.map((s, i) => {
-                    const t = toTub(s);
-                    return (
-                      <button
-                        type="button"
-                        key={i}
-                        className={`cb-slot${t ? " filled" : ""}`}
-                        style={t ? { "--c": t.colour } : undefined}
-                        onClick={() => s && setSlot(i, null)}
-                        aria-label={t ? `Tub ${i + 1}: ${t.name}. Tap to remove` : `Tub ${i + 1}: empty`}
-                      >
-                        <span className="cb-slot-dot">{t ? "" : "?"}</span>
-                        <span className="cb-slot-name">{t ? (t.tbc ? "after tasting" : t.name) : `tub ${i + 1}`}</span>
-                        {t && t.alcoholic && <span className="cb-slot-tag">+RM{ALCOHOLIC_SURCHARGE}</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="cb-chips-label">Non-alcoholic</div>
-                <div className="cb-chips">
-                  {FLAVOURS.filter((f) => !f.alcoholic).map((f) => (
-                    <button type="button" key={f.name} className={`cb-chip${slots.includes(f.name) ? " on" : ""}`} onClick={() => pickFlavour(f.name)} disabled={!slots.includes(f.name) && emptyCount === 0}>
-                      <i style={{ background: f.colour }} />
-                      {f.name}
-                    </button>
-                  ))}
-                </div>
-                <div className="cb-chips-label">Alcoholic · +RM{ALCOHOLIC_SURCHARGE} per tub ✦</div>
-                <div className="cb-chips">
-                  {FLAVOURS.filter((f) => f.alcoholic).map((f) => (
-                    <button type="button" key={f.name} className={`cb-chip${slots.includes(f.name) ? " on" : ""}`} onClick={() => pickFlavour(f.name)} disabled={!slots.includes(f.name) && emptyCount === 0}>
-                      <i style={{ background: f.colour }} />
-                      {f.name}
-                    </button>
-                  ))}
-                </div>
-                <button type="button" className="cb-link" onClick={fillTbc}>
-                  {emptyCount === 0 && slots.includes(TBC_FLAVOUR) ? "clear the ‘decide after tasting’ tubs" : "not sure yet? decide after your free tasting"}
-                </button>
-              </>
-            )}
-          </Section>
-
-          <Section n="04" title="Add-ons" hint="Everything here shows up on your cart.">
-            <div className="cb-toggles">
-              <Toggle on={umbrella} onChange={setUmbrella} name="Cart umbrella" desc="Pops open over your cart" price={`+RM ${UMBRELLA_PRICE}`} />
-              <Toggle on={nameBoard} onChange={setNameBoard} name="Custom name board" desc="Your names and date on a hand-finished board" price={`+RM ${NAME_BOARD_PRICE}`} />
-              <Toggle
-                on={hasStoryCards}
-                onChange={(v) => !pkg?.storyCardsIncluded && setStoryCards(v)}
-                name="Flavour story cards"
-                desc={pkg?.storyCardsIncluded ? "Included in the Grand package" : "A little card telling each flavour's story"}
-                price={pkg?.storyCardsIncluded ? "included" : `+RM ${STORY_CARDS_PRICE}`}
-              />
-              <div className="cb-row">
-                <span className="cb-toggle-text">
-                  <span className="cb-toggle-name">Extra tubs</span>
-                  <span className="cb-toggle-desc">RM {EXTRA_TUB_PRICE} each — pick their flavours above</span>
-                </span>
-                <Stepper value={extraTubs} onChange={setExtraTubs} max={MAX_EXTRA_TUBS} label="extra tubs" />
+        <div className="cb-cols">
+          {/* LEFT: configurator */}
+          <div className="cb-left">
+            <section className="cb-card">
+              <h2 className="cb-h2">1 · Package</h2>
+              <div className="cb-pkgs">
+                {Object.values(PACKAGES).map((p) => (
+                  <button type="button" key={p.id} onClick={() => setPkgId(p.id)} className={`cb-pkg${pkgId === p.id ? " on" : ""}`} aria-pressed={pkgId === p.id}>
+                    <span className="cb-pkg-name">{p.name}</span>
+                    <span className="cb-pkg-price">RM{fmt(p.price)}</span>
+                    <span className="cb-pkg-line first">{p.pax}</span>
+                    <span className="cb-pkg-line">{p.tubs} tubs · {p.hrs} hrs</span>
+                    <span className="cb-pkg-line">{scooperText(p.scoopers)}</span>
+                  </button>
+                ))}
               </div>
-              <div className="cb-row">
-                <span className="cb-toggle-text">
-                  <span className="cb-toggle-name">Extra service hours</span>
-                  <span className="cb-toggle-desc">RM {EXTRA_HOUR_PRICE} per extra hour</span>
-                </span>
-                <Stepper value={extraHours} onChange={setExtraHours} max={MAX_EXTRA_HOURS} label="extra hours" />
-              </div>
-            </div>
-            <p className="cb-fine">Transport (Mainland RM 200, outstation to be advised) and optional burnt-butter cones (RM 1.50/pc) are confirmed with your quote.</p>
-          </Section>
-        </div>
+            </section>
 
-        <aside className="cb-side">
-          <div className="cb-stage">
-            <CartIllustration
-              svgRef={svgRef}
-              tubs={illustrationTubs}
-              umbrellaOpen={umbrella}
-              names={names}
-              dateText={formatShort(date)}
-              fancyBoard={nameBoard}
-              storyCards={hasStoryCards}
-              extraHours={extraHours}
-            />
+            <section className="cb-card">
+              <div className="cb-row-between">
+                <h2 className="cb-h2">2 · Flavours</h2>
+                <span className="cb-muted-sm">{chosen.length} of {cap} tubs filled</span>
+              </div>
+              <div className="cb-label">Classic</div>
+              <div className="cb-chips">{FLAVOURS.filter((f) => !f.boozy).map(chip)}</div>
+              <div className="cb-label" style={{ marginTop: 4 }}>Boozy · +RM100 per tub</div>
+              <div className="cb-chips">{FLAVOURS.filter((f) => f.boozy).map(chip)}</div>
+            </section>
+
+            <section className="cb-card">
+              <h2 className="cb-h2">3 · Make it yours</h2>
+
+              <div className="cb-opt">
+                <div>
+                  <div className="cb-opt-name">Striped cart umbrella</div>
+                  <div className="cb-opt-desc">Shade + the photo moment · RM100</div>
+                </div>
+                <Toggle on={umbrella} onClick={() => setUmbrella(!umbrella)} />
+              </div>
+
+              <div className="cb-opt cb-opt-col">
+                <div className="cb-row-between" style={{ gap: 12 }}>
+                  <div>
+                    <div className="cb-opt-name">Custom board</div>
+                    <div className="cb-opt-desc">Your names, hung on the cart · RM100</div>
+                  </div>
+                  <Toggle on={board} onClick={() => setBoard(!board)} />
+                </div>
+                {board && (
+                  <div className="cb-two">
+                    <label className="cb-input-label">Names on the board
+                      <input value={names} maxLength={22} onChange={(e) => setNames(e.target.value)} className="cb-input" />
+                    </label>
+                    <label className="cb-input-label">Date
+                      <input value={date} maxLength={10} onChange={(e) => setDate(e.target.value)} className="cb-input" />
+                    </label>
+                  </div>
+                )}
+              </div>
+
+              <div className="cb-opt">
+                <div>
+                  <div className="cb-opt-name">Extra 5L tub · 50 scoops</div>
+                  <div className="cb-opt-desc">RM180 non-alcoholic · RM280 alcoholic</div>
+                </div>
+                <div className="cb-stepper">
+                  <button type="button" onClick={() => setExtra(Math.max(0, extra - 1))} aria-label="Remove a tub" className="cb-round">−</button>
+                  <span className="cb-count">{extra}</span>
+                  <button type="button" onClick={() => setExtra(Math.min(MAX_EXTRA_TUBS, extra + 1))} aria-label="Add a tub" className="cb-round dark">+</button>
+                </div>
+              </div>
+
+              <div className="cb-opt last">
+                <div>
+                  <div className="cb-opt-name">Cones</div>
+                  <div className="cb-opt-desc">Swap cups for crunchy cones · RM1.50 each</div>
+                </div>
+                <div className="cb-stepper" style={{ gap: 8 }}>
+                  <button type="button" onClick={() => changeCones(cones - CONE_STEP)} aria-label="50 fewer cones" className="cb-round">−</button>
+                  <input
+                    type="number" min="0" step={CONE_STEP} value={cones}
+                    onChange={(e) => changeCones(parseInt(e.target.value, 10))}
+                    aria-label="Number of cones" className="cb-input cb-cone-input"
+                  />
+                  <button type="button" onClick={() => changeCones(cones + CONE_STEP)} aria-label="50 more cones" className="cb-round dark">+</button>
+                </div>
+              </div>
+            </section>
           </div>
 
-          <div className="cb-total">
-            <ul className="cb-lines">
-              {totals.lines.length === 0 && <li className="cb-empty">Choose a package to start your total.</li>}
-              {totals.lines.map((l) => (
-                <li key={l.label}><span>{l.label}</span><span>RM {l.amount.toLocaleString()}</span></li>
-              ))}
-            </ul>
-            <div className="cb-sum">
-              <span>Estimated total</span>
-              <strong>RM {totals.total.toLocaleString()}</strong>
+          {/* RIGHT: live watercolour cart */}
+          <div className="cb-right">
+            <div className="cb-stage-card">
+              <svg className="cb-grain" width="100%" height="100%" aria-hidden="true"><rect width="100%" height="100%" filter="url(#paperGrain)" /></svg>
+              <div ref={wrapRef} className="cb-fit">
+                <div className="cb-fit-box" style={{ width: STAGE_W * k, height: STAGE_H * k }}>
+                  <div className="cb-fit-inner" style={{ transform: `scale(${k})` }}>
+                    <CartStage cart={cart} umbrella={umbrella} board={board} names={names} date={date} cones={cones} />
+                  </div>
+                </div>
+              </div>
+              <div className="cb-pills">
+                <span>{pk.name} · {pk.hrs} hrs</span>
+                <span>{cap} tubs · {scooperText(pk.scoopers)}</span>
+                <span>{pk.pax}</span>
+              </div>
             </div>
-            {!ready && <p className="cb-missing">Still needed: {missing.join(", ")}.</p>}
-            <button type="button" className="btn btn-pink cb-book" onClick={bookOnWhatsApp} disabled={!ready}>
-              <span>book my cart on whatsapp</span>
-            </button>
-            <button type="button" className="btn btn-outline cb-save" onClick={saveImage}>
-              <span>save my cart picture</span>
-            </button>
-            {imageMsg && <p className="cb-fine" role="status">{imageMsg}</p>}
-            <p className="cb-fine">Your details open in a WhatsApp chat with Wonkie — nothing is sent until you press send. Prices are an estimate until confirmed.</p>
+
+            <div className="cb-card cb-total">
+              {lines.map((l) => (
+                <div key={l.label} className="cb-line"><span>{l.label}</span><span>RM{l.amt}</span></div>
+              ))}
+              <div className="cb-rule" />
+              <div className="cb-row-between">
+                <span className="cb-total-h">Your cart</span>
+                <span className="cb-total-n">RM{fmt(total)}</span>
+              </div>
+              <div className="cb-deposit">RM{fmt(deposit)} deposit (50%) locks your date</div>
+              <a href={waHref} target="_blank" rel="noopener noreferrer" className="cb-wa">Book my cart on WhatsApp</a>
+              <div className="cb-wa-note">Sends your full setup to Genevia — no forms, no back-and-forth.</div>
+            </div>
           </div>
-        </aside>
+        </div>
       </div>
     </main>
   );
