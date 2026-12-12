@@ -57,8 +57,8 @@ export default function Weddings() {
             cart, the scoopers, and three rotating boozy flavors. Custom pours
             and branded cups available.
           </p>
-          <Link href="/quote" className="btn btn-light">
-            <span>start a quote</span>
+          <Link href="/cart" className="btn btn-light">
+            <span>build your cart</span>
             <ArrowUpRight />
           </Link>
         </div>

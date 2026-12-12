@@ -14,6 +14,9 @@ export default function Footer() {
           <a href="https://maps.google.com/?q=21D+Lebuh+Pantai+George+Town" target="_blank" rel="noopener noreferrer" className="footer-link">
             21D, Lebuh Pantai<br />George Town 10300<br />Penang, Malaysia
           </a>
+          <a href="https://maps.app.goo.gl/sjaipJivWiknPSVK9" target="_blank" rel="noopener noreferrer" className="footer-link" style={{ marginTop: 14, display: "inline-block" }}>
+            1-1-18, Jalan Sungai Tiram 6<br />Lucerne Residences<br />11900 Bayan Lepas, Pulau Pinang
+          </a>
         </div>
 
         <div className="footer-col">

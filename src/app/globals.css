@@ -1484,3 +1484,82 @@ em {
 .visit-form .time-picker-dropdown {
   border: 1px solid var(--rule);
 }
+
+/* ---- HERO — two-tile (order / wedding cart) ---- */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+.hero-duo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+.hero-tile {
+  position: relative;
+  display: flex; align-items: flex-end;
+  overflow: hidden;
+  padding: clamp(28px, 4vw, 56px);
+  color: #fff;
+  text-decoration: none;
+  isolation: isolate;
+}
+.hero-tile-order { background: var(--pink); justify-content: flex-start; }
+.hero-tile-wedding { background: var(--ink); }
+.hero-tile-art {
+  position: absolute; z-index: -1;
+  top: 18%; left: 50%;
+  width: min(60%, 420px); height: auto;
+  transform: translateX(-50%) rotate(-6deg);
+  transition: transform .5s cubic-bezier(.2,.7,.2,1);
+}
+.hero-tile-photo { object-fit: cover; z-index: -2; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+.hero-tile-wedding::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(to top, rgba(10,10,10,0.6) 0%, rgba(10,10,10,0) 55%);
+}
+.hero-tile:hover .hero-tile-photo { transform: scale(1.04); }
+.hero-tile:hover .hero-tile-art { transform: translateX(-50%) rotate(-2deg) scale(1.05); }
+.hero-tile-text { display: grid; gap: 10px; position: relative; padding-right: 64px; }
+.hero-tile-kicker {
+  font-family: var(--font-jetbrains), "JetBrains Mono", monospace;
+  font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase;
+}
+.hero-tile-title {
+  font-family: var(--font-bricolage), "Bricolage Grotesque", sans-serif;
+  font-weight: 800;
+  font-size: clamp(36px, 4.6vw, 72px);
+  line-height: 0.95; letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.hero-tile-go {
+  position: absolute; right: 0; bottom: 4px;
+  width: 48px; height: 48px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: #fff; color: var(--ink);
+  transition: transform .25s;
+}
+.hero-tile:hover .hero-tile-go { transform: translate(3px, -3px); }
+@media (max-width: 820px) {
+  .hero-duo { grid-template-columns: 1fr; min-height: 0; }
+  .hero-tile { min-height: 60svh; }
+  .hero-tile-order { padding-top: 120px; }
+}
+
+/* ---- VISIT — two branches ---- */
+.branch-tabs { display: flex; gap: 8px; margin: 0 0 28px; flex-wrap: wrap; }
+.branch-tab {
+  font-family: var(--font-jetbrains), "JetBrains Mono", monospace;
+  font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
+  padding: 10px 16px; border: 1px solid var(--ink); border-radius: 999px;
+  background: transparent; color: var(--ink); cursor: pointer;
+  transition: background .2s, color .2s;
+}
+.branch-tab.active { background: var(--ink); color: #fff; }
+.addr-maplink {
+  display: inline-block; margin-top: 10px;
+  font-family: var(--font-jetbrains), "JetBrains Mono", monospace;
+  font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
+  text-decoration: underline;
+}
